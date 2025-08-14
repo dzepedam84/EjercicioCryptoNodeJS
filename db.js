@@ -1,5 +1,6 @@
 const mysql = require('mysql2');
 
+// Parametros para la conexion con la BD
 const connection = mysql.createConnection({
   host: 'localhost',
   user: 'root',
@@ -7,6 +8,7 @@ const connection = mysql.createConnection({
   database: 'ejercicio'
 });
 
+// Conectar a BD
 connection.connect((err) => {
   if (err) {
     console.error('Error al conectar a MySQL:', err);
