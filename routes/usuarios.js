@@ -5,50 +5,56 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-// Cargar la clave pública y privada desde los archivos
+// Cargar archivos de llave pública y privada
 const publicKey = fs.readFileSync(path.join(__dirname, '../publicKey.pem'), 'utf8');
 const privateKey = fs.readFileSync(path.join(__dirname, '../privateKey.pem'), 'utf8');
 
-// 4) Guardar usuario
+/** Ruta para encriptar nombre
+ *  @param {string} nombre - Nombre
+ *  @returns {json} respuesta del servicio
+ */
 router.post('/registro', (req, res) => {
   const { nombre } = req.body;
   if (!nombre || !nombre.trim()) {
-    return res.status(400).json({ mensaje: 'este campo no puede estar vacío' });
+    return res.status(400).json({ mensaje: 'El campo nombre no puede estar vacío' });
   }
 
   // Cifrar el nombre
-  const encryptedNombre = crypto.publicEncrypt(
+  const nombre_encriptado = crypto.publicEncrypt(
     {
       key: publicKey,
       padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
       oaepHash: "sha256",
     },
     Buffer.from(nombre.trim(), 'utf-8')
-  ).toString('base64'); // Convertir a base64 para almacenar
+  ).toString('base64'); // Convertir a base64 para almacenar en BD
 
   // SQL para insertar tanto el nombre original como el cifrado
   const sql = 'INSERT INTO usuarios (nombre, encriptado) VALUES (?, ?)';
-  db.query(sql, [nombre.trim(), encryptedNombre], (err) => {
+  db.query(sql, [nombre.trim(), nombre_encriptado], (err) => {
     if (err) {
       console.error(err);
-      return res.status(500).json({ mensaje: 'error al guardar' });
+      return res.status(500).json({ mensaje: 'Error al guardar datos en BD' });
     }
-    res.json({ mensaje: 'registro exitoso', encriptado: encryptedNombre });
+    res.json({ mensaje: 'Registro exitoso', encriptado: nombre_encriptado });
   });
 });
 
-// 8) Verificar existencia y desencriptar
+/** Ruta para desencriptar nombre 
+ *  @param {string} nombre_encriptado - Nombre encriptado
+ *  @returns {json} respuesta del servicio
+ */
 router.post('/verificar', (req, res) => {
-  const { encryptedNombre } = req.body; // Cambia el nombre del campo a 'encryptedNombre'
-  if (!encryptedNombre || !encryptedNombre.trim()) {
-    return res.status(400).json({ mensaje: 'el campo no puede estar vacío' });
+  const { nombre_encriptado } = req.body; // Cambia el nombre del campo a 'nombre_encriptado'
+  if (!nombre_encriptado || !nombre_encriptado.trim()) {
+    return res.status(400).json({ mensaje: 'El campo nombre no puede estar vacío' });
   }
 
   // Desencriptar el nombre usando la clave privada
-  let decryptedNombre;
+  let nombre_desencriptado;
   try {
-    const buffer = Buffer.from(encryptedNombre, 'base64');
-    decryptedNombre = crypto.privateDecrypt(
+    const buffer = Buffer.from(nombre_encriptado, 'base64');
+    nombre_desencriptado = crypto.privateDecrypt(
       {
         key: privateKey,
         padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
@@ -63,15 +69,15 @@ router.post('/verificar', (req, res) => {
 
   // Verificar si el nombre desencriptado existe en la base de datos
   const sql = 'SELECT 1 FROM usuarios WHERE nombre = ? LIMIT 1';
-  db.query(sql, [decryptedNombre], (err, results) => {
+  db.query(sql, [nombre_desencriptado], (err, results) => {
     if (err) {
       console.error(err);
       return res.status(500).json({ mensaje: 'error en la consulta' });
     }
     if (results.length > 0) {
-      res.json({ mensaje: `ya existe el usuario ${decryptedNombre}` });
+      res.json({ mensaje: `La cadena ${nombre_desencriptado} esta en la BD` });
     } else {
-      res.json({ mensaje: `no existe el usuario ${decryptedNombre}` });
+      res.json({ mensaje: `La cadena ${nombre_desencriptado} no esta en la BD` });
     }
   });
 });
