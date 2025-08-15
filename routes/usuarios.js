@@ -1,17 +1,36 @@
+/**
+ * Modulo express para servicios
+ * @module routers/users
+ * @requires express
+ */
 const express = require('express');
+/**
+ * Express router
+ * @type {object}
+ * @const
+ * @namespace usuarios
+ */
 const router = express.Router();
 const db = require('../db');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-// Cargar archivos de llave pública y privada
+/** Cargar archivos de llave pública y privada */
 const publicKey = fs.readFileSync(path.join(__dirname, '../publicKey.pem'), 'utf8');
 const privateKey = fs.readFileSync(path.join(__dirname, '../privateKey.pem'), 'utf8');
 
-/** Ruta para encriptar nombre
- *  @param {string} nombre - Nombre
- *  @returns {json} respuesta del servicio
+/**
+ * Ruta encriptado
+ * @name POST /registro
+ * @function
+ * @memberof module:routers/users~usuarios
+ * @inner
+ * @param {Object} req - La solicitud HTTP.
+ * @param {Object} req.body - El cuerpo de la solicitud.
+ * @param {string} req.body.nombre - La cadena ingresada que se va a encriptar.
+ * @returns {Object} 500 - Mensaje de error si hay un problema al guardar en la base de datos.
+ * @example { "nombre": "cadena de texto" }
  */
 router.post('/registro', (req, res) => {
   const { nombre } = req.body;
@@ -19,7 +38,6 @@ router.post('/registro', (req, res) => {
     return res.status(400).json({ mensaje: 'El campo nombre no puede estar vacío' });
   }
 
-  // Cifrar el nombre
   const nombre_encriptado = crypto.publicEncrypt(
     {
       key: publicKey,
@@ -27,9 +45,8 @@ router.post('/registro', (req, res) => {
       oaepHash: "sha256",
     },
     Buffer.from(nombre.trim(), 'utf-8')
-  ).toString('base64'); // Convertir a base64 para almacenar en BD
-
-  // SQL para insertar tanto el nombre original como el cifrado
+  ).toString('base64'); 
+  
   const sql = 'INSERT INTO usuarios (nombre, encriptado) VALUES (?, ?)';
   db.query(sql, [nombre.trim(), nombre_encriptado], (err) => {
     if (err) {
@@ -40,9 +57,17 @@ router.post('/registro', (req, res) => {
   });
 });
 
-/** Ruta para desencriptar nombre 
- *  @param {string} nombre_encriptado - Nombre encriptado
- *  @returns {json} respuesta del servicio
+/**
+ * Ruta desencriptado
+ * @name POST /verificar
+ * @function
+ * @memberof module:routers/users~usuarios
+ * @inner
+ * @param {Object} req - La solicitud HTTP.
+ * @param {Object} req.body - El cuerpo de la solicitud.
+ * @param {string} req.body.nombre - La cadena ingresada que se va a desencriptar.
+ * @returns {Object} 500 - Mensaje de error si hay un problema al consultar la base de datos.
+ * @example { "nombre_encriptado": "cadena encriptada" }
  */
 router.post('/verificar', (req, res) => {
   const { nombre_encriptado } = req.body; // Cambia el nombre del campo a 'nombre_encriptado'
@@ -50,7 +75,6 @@ router.post('/verificar', (req, res) => {
     return res.status(400).json({ mensaje: 'El campo nombre no puede estar vacío' });
   }
 
-  // Desencriptar el nombre usando la clave privada
   let nombre_desencriptado;
   try {
     const buffer = Buffer.from(nombre_encriptado, 'base64');
@@ -67,7 +91,6 @@ router.post('/verificar', (req, res) => {
     return res.status(500).json({ mensaje: 'error al desencriptar' });
   }
 
-  // Verificar si el nombre desencriptado existe en la base de datos
   const sql = 'SELECT 1 FROM usuarios WHERE nombre = ? LIMIT 1';
   db.query(sql, [nombre_desencriptado], (err, results) => {
     if (err) {
@@ -83,5 +106,8 @@ router.post('/verificar', (req, res) => {
 });
 
 
-// Exporta el enrutador
+/** 
+ * Exporta el enrutador para su uso en otras partes de la aplicación.
+ * @module usuarios
+ */
 module.exports = router;

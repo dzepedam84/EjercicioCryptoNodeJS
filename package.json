@@ -15,5 +15,10 @@
     "express": "^5.1.0",
     "mysql2": "^3.14.3",
     "nodemon": "^3.1.10"
+  },
+  "devDependencies": {
+    "docdash": "^2.0.2",
+    "jsdoc": "^4.0.4",
+    "jsdoc-to-markdown": "^9.1.2"
   }
 }
