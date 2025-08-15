@@ -75,9 +75,9 @@ router.post('/verificar', (req, res) => {
       return res.status(500).json({ mensaje: 'error en la consulta' });
     }
     if (results.length > 0) {
-      res.json({ mensaje: `La cadena ${nombre_desencriptado} esta en la BD` });
+      res.json({ mensaje: `Cadena desencriptada: ${nombre_desencriptado}`  });
     } else {
-      res.json({ mensaje: `La cadena ${nombre_desencriptado} no esta en la BD` });
+      res.json({ mensaje: `Cadena desencriptada: ${nombre_desencriptado} no esta en la BD` });
     }
   });
 });
