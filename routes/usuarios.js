@@ -20,7 +20,8 @@ router.post('/registro', (req, res) => {
   const encryptedNombre = crypto.publicEncrypt(
     {
       key: publicKey,
-      padding: crypto.constants.RSA_PKCS1_PADDING,
+      padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+      oaepHash: "sha256",
     },
     Buffer.from(nombre.trim(), 'utf-8')
   ).toString('base64'); // Convertir a base64 para almacenar
@@ -50,7 +51,8 @@ router.post('/verificar', (req, res) => {
     decryptedNombre = crypto.privateDecrypt(
       {
         key: privateKey,
-        padding: crypto.constants.RSA_PKCS1_PADDING,
+        padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+        oaepHash: "sha256",
       },
       buffer
     ).toString('utf-8');
@@ -73,6 +75,7 @@ router.post('/verificar', (req, res) => {
     }
   });
 });
+
 
 // Exporta el enrutador
 module.exports = router;
